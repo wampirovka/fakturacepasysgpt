@@ -15,6 +15,12 @@ const ENTITY_KEYS = [
   "advanceApplications",
   "numberingSeries",
   "auditLog",
+  "bankAccounts",
+  "cashRegisters",
+  "categories",
+  "receivedDocuments",
+  "receivedDocumentPayments",
+  "financialMovements",
 ] as const;
 
 type EntityKey = (typeof ENTITY_KEYS)[number];
@@ -30,6 +36,12 @@ const entityLabels: Record<EntityKey, string> = {
   advanceApplications: "Vypořádání záloh",
   numberingSeries: "Číselné řady",
   auditLog: "Auditní log",
+  bankAccounts: "Bankovní účty",
+  cashRegisters: "Pokladny",
+  categories: "Kategorie příjmů a výdajů",
+  receivedDocuments: "Přijaté doklady",
+  receivedDocumentPayments: "Úhrady přijatých dokladů",
+  financialMovements: "Finanční pohyby",
 };
 
 function jsonData(value: unknown) {
@@ -81,6 +93,12 @@ export async function GET(request: Request) {
     members: ["company"],
     customers: ["company"],
     auditLog: ["company"],
+    bankAccounts: ["company"],
+    cashRegisters: ["company"],
+    categories: ["company"],
+    receivedDocuments: ["company", "categories"],
+    receivedDocumentPayments: ["company", "receivedDocuments", "bankAccounts", "cashRegisters"],
+    financialMovements: ["company", "categories", "bankAccounts", "cashRegisters", "invoices", "receivedDocuments", "payments", "receivedDocumentPayments"],
   };
   const entitySet = new Set<EntityKey>(requested);
   for (const entity of requested) {
@@ -89,7 +107,7 @@ export async function GET(request: Request) {
   const entities = [...entitySet];
   const companyId = membership.companyId;
 
-  const [company, members, customers, invoices, numberingSeries] = await Promise.all([
+  const [company, members, customers, invoices, numberingSeries, bankAccounts, cashRegisters, categories, receivedDocuments] = await Promise.all([
     entities.includes("company")
       ? prisma.company.findUnique({ where: { id: companyId } })
       : null,
@@ -105,11 +123,15 @@ export async function GET(request: Request) {
     entities.includes("numberingSeries")
       ? prisma.numberingSeries.findMany({ where: { companyId }, orderBy: [{ year: "asc" }, { type: "asc" }] })
       : [],
+    entities.includes("bankAccounts") ? prisma.bankAccount.findMany({ where: { companyId }, orderBy: { name: "asc" } }) : [],
+    entities.includes("cashRegisters") ? prisma.cashRegister.findMany({ where: { companyId }, orderBy: { name: "asc" } }) : [],
+    entities.includes("categories") ? prisma.category.findMany({ where: { companyId }, orderBy: { name: "asc" } }) : [],
+    entities.includes("receivedDocuments") ? prisma.receivedDocument.findMany({ where: { companyId }, orderBy: { issueDate: "asc" } }) : [],
   ]);
 
   const invoiceIds = invoices.map((invoice) => invoice.id);
 
-  const [invoiceItems, payments, cashDocuments, advanceApplications, auditLog] = await Promise.all([
+  const [invoiceItems, payments, cashDocuments, advanceApplications, auditLog, receivedDocumentPayments, financialMovements] = await Promise.all([
     entities.includes("invoiceItems") && invoiceIds.length
       ? prisma.invoiceItem.findMany({ where: { invoiceId: { in: invoiceIds } }, orderBy: [{ invoiceId: "asc" }, { position: "asc" }] })
       : [],
@@ -128,6 +150,8 @@ export async function GET(request: Request) {
     entities.includes("auditLog")
       ? prisma.auditLog.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } })
       : [],
+    entities.includes("receivedDocumentPayments") ? prisma.receivedDocumentPayment.findMany({ where: { companyId }, orderBy: { paidAt: "asc" } }) : [],
+    entities.includes("financialMovements") ? prisma.financialMovement.findMany({ where: { companyId }, orderBy: { date: "asc" } }) : [],
   ]);
 
   const manifest = {
@@ -151,7 +175,12 @@ export async function GET(request: Request) {
         key === "cashDocuments" ? cashDocuments.length :
         key === "advanceApplications" ? advanceApplications.length :
         key === "numberingSeries" ? numberingSeries.length :
-        auditLog.length,
+        key === "auditLog" ? auditLog.length :
+        key === "bankAccounts" ? bankAccounts.length :
+        key === "cashRegisters" ? cashRegisters.length :
+        key === "categories" ? categories.length :
+        key === "receivedDocuments" ? receivedDocuments.length :
+        key === "receivedDocumentPayments" ? receivedDocumentPayments.length : financialMovements.length,
     })),
     excludedFromExport: ["User", "Session", "Account", "Verification"],
   };
@@ -170,6 +199,12 @@ export async function GET(request: Request) {
   if (entities.includes("advanceApplications")) files["advanceApplications.json"] = jsonData(advanceApplications);
   if (entities.includes("numberingSeries")) files["numberingSeries.json"] = jsonData(numberingSeries);
   if (entities.includes("auditLog")) files["auditLog.json"] = jsonData(auditLog);
+  if (entities.includes("bankAccounts")) files["bankAccounts.json"] = jsonData(bankAccounts);
+  if (entities.includes("cashRegisters")) files["cashRegisters.json"] = jsonData(cashRegisters);
+  if (entities.includes("categories")) files["categories.json"] = jsonData(categories);
+  if (entities.includes("receivedDocuments")) files["receivedDocuments.json"] = jsonData(receivedDocuments);
+  if (entities.includes("receivedDocumentPayments")) files["receivedDocumentPayments.json"] = jsonData(receivedDocumentPayments);
+  if (entities.includes("financialMovements")) files["financialMovements.json"] = jsonData(financialMovements);
 
   await prisma.auditLog.create({
     data: {

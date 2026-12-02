@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { writeAudit } from "@/lib/audit";
 
 async function membership() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -69,8 +70,8 @@ export async function POST(request: Request) {
       if (!register) return NextResponse.json({ error: "Pokladna nebyla nalezena." }, { status: 400 });
     }
 
-    const created = await prisma.financialMovement.create({
-      data: {
+    const created = await prisma.$transaction(async tx => {
+      const movement = await tx.financialMovement.create({ data: {
         companyId: member.companyId,
         type,
         amount,
@@ -81,9 +82,9 @@ export async function POST(request: Request) {
         categoryId,
         bankAccountId,
         cashRegisterId,
-        invoiceId: typeof body.invoiceId === "string" ? body.invoiceId : null,
-        receivedDocumentId: typeof body.receivedDocumentId === "string" ? body.receivedDocumentId : null,
-      },
+      } });
+      await writeAudit(tx, { companyId: member.companyId, userId: member.userId, action: "CREATE", entity: "FINANCIAL_MOVEMENT", entityId: movement.id, details: JSON.stringify({ amount, type, date }) });
+      return movement;
     });
     return NextResponse.json({ movement: created }, { status: 201 });
   } catch (error) {
