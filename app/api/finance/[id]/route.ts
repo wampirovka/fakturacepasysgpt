@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { writeAudit } from "@/lib/audit";
+import { FinancialMovementType } from "@/app/generated/prisma/client";
 
 const editors = ["OWNER", "ADMIN", "ACCOUNTANT"];
 const methods = ["BANK_TRANSFER", "CASH", "CARD", "OTHER"];
@@ -36,7 +37,7 @@ async function validateInput(body: Record<string, unknown>, companyId: string) {
   if (cashRegisterId && !await prisma.cashRegister.findFirst({ where: { id: cashRegisterId, companyId, isActive: true } })) throw new Error("Pokladna nebyla nalezena.");
 
   return {
-    type, amount, date, method: method as "BANK_TRANSFER" | "CASH" | "CARD" | "OTHER", categoryId, bankAccountId, cashRegisterId,
+    type: type as FinancialMovementType, amount, date, method: method as "BANK_TRANSFER" | "CASH" | "CARD" | "OTHER", categoryId, bankAccountId, cashRegisterId,
     description: typeof body.description === "string" ? body.description.trim() || null : null,
     note: typeof body.note === "string" ? body.note.trim() || null : null,
   };

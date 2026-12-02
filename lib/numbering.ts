@@ -5,6 +5,7 @@ const defaults: Record<NumberingSeriesType, { name: string; prefix: string }> = 
   INVOICE: { name: "Faktury", prefix: "" },
   ADVANCE: { name: "Zálohové faktury", prefix: "9" },
   CASH_DOCUMENT: { name: "Pokladní doklady", prefix: "8" },
+  RECEIVED_DOCUMENT: { name: "Přijaté doklady", prefix: "" },
 };
 
 export async function getOrCreateSeries(tx: Prisma.TransactionClient, companyId: string, type: NumberingSeriesType, year: number) {
@@ -21,3 +22,4 @@ export async function reserveNumber(tx: Prisma.TransactionClient, companyId: str
   await tx.numberingSeries.update({ where: { id: series.id }, data: { nextNumber: { increment: 1 } } });
   return number;
 }
+

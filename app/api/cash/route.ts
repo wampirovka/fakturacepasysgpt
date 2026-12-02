@@ -15,8 +15,9 @@ export async function GET() {
   const documents = await prisma.cashDocument.findMany({
     where: { companyId: membership.companyId },
     include: { payment: { include: { invoice: { select: { id: true, number: true, customer: { select: { name: true } } } } } } },
-    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+    orderBy: { date: "desc" },
   });
   const balance = documents.reduce((sum, doc) => sum + Number(doc.amount), 0);
   return NextResponse.json({ documents, balance });
 }
+

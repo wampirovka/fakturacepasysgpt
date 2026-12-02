@@ -88,7 +88,7 @@ export default function DokladDetailPage({ params }: { params: Promise<{ id: str
 
   const isAdvance = invoice?.type === "ADVANCE";
   const isCorrective = invoice?.type === "CORRECTIVE";
-  const isFinal = invoice?.advanceApplications?.length > 0;
+  const isFinal = (invoice?.advanceApplications?.length ?? 0) > 0;
   const locked = Boolean(invoice && (invoice.payments.length > 0 || isFinal || isCorrective));
   const lockReason = invoice?.payments?.length
     ? "Doklad už má zaevidovanou úhradu, proto ho nelze upravovat."

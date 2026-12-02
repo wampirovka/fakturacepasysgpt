@@ -69,7 +69,8 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   const result = await getMembership();
   if (!result?.membership || !result.session) return NextResponse.json({ error: "Nepřihlášený uživatel nebo chybějící firma." }, { status: 401 });
-  if (!["OWNER", "ADMIN", "ACCOUNTANT"].includes(result.membership.role)) return NextResponse.json({ error: "Nemáte oprávnění upravovat úhrady." }, { status: 403 });
+  const { membership, session } = result;
+  if (!["OWNER", "ADMIN", "ACCOUNTANT"].includes(membership.role)) return NextResponse.json({ error: "Nemáte oprávnění upravovat úhrady." }, { status: 403 });
   const { id } = await context.params;
 
   let body: Record<string, unknown>;
@@ -91,7 +92,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   try {
     const payment = await prisma.$transaction(async tx => {
       const existing = await tx.payment.findFirst({
-        where: { id, companyId: result.membership.companyId },
+        where: { id, companyId: membership.companyId },
         include: { invoice: true, cashDocument: true },
       });
       if (!existing) throw new Error("Úhrada nebyla nalezena.");
@@ -125,9 +126,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
             data: { date: paidAt, amount, note },
           });
         } else {
-          const number = await reserveNumber(tx, result.membership.companyId, "CASH_DOCUMENT", paidAt.getFullYear());
+          const number = await reserveNumber(tx, membership.companyId, "CASH_DOCUMENT", paidAt.getFullYear());
           await tx.cashDocument.create({
-            data: { companyId: result.membership.companyId, paymentId: updated.id, number, date: paidAt, amount, method: "CASH", note },
+            data: { companyId: membership.companyId, paymentId: updated.id, number, date: paidAt, amount, method: "CASH", note },
           });
         }
       } else if (existing.cashDocument) {
@@ -135,11 +136,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       }
 
       if (bankAccountId) {
-        const account = await tx.bankAccount.findFirst({ where: { id: bankAccountId, companyId: result.membership.companyId, isActive: true } });
+        const account = await tx.bankAccount.findFirst({ where: { id: bankAccountId, companyId: membership.companyId, isActive: true } });
         if (!account) throw new Error("Bankovní účet nebyl nalezen.");
       }
       if (cashRegisterId) {
-        const register = await tx.cashRegister.findFirst({ where: { id: cashRegisterId, companyId: result.membership.companyId, isActive: true } });
+        const register = await tx.cashRegister.findFirst({ where: { id: cashRegisterId, companyId: membership.companyId, isActive: true } });
         if (!register) throw new Error("Pokladna nebyla nalezena.");
       }
       await tx.financialMovement.updateMany({
@@ -147,7 +148,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         data: { amount, date: paidAt, method: method as any, bankAccountId, cashRegisterId, description: `Úhrada faktury ${existing.invoice.number ?? existing.invoice.id}`, note },
       });
       await tx.invoice.update({ where: { id: existing.invoiceId }, data: { paidAmount: newPaid, status } });
-      await writeAudit(tx, { companyId: result.membership.companyId, userId: result.session.user.id, action: "UPDATE", entity: "PAYMENT", entityId: existing.id, details: amount.toFixed(2) });
+      await writeAudit(tx, { companyId: membership.companyId, userId: session.user.id, action: "UPDATE", entity: "PAYMENT", entityId: existing.id, details: amount.toFixed(2) });
 
       return tx.payment.findUnique({
         where: { id: updated.id },
