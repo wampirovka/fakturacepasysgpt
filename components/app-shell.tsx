@@ -9,8 +9,14 @@ const primaryNavigation = [
   ["⌂", "Přehled", "/"],
   ["▤", "Faktury", "/faktury"],
   ["▣", "Zálohy", "/zalohy"],
+  ["↙", "Přijaté faktury", "/prijate"],
   ["↔", "Úhrady", "/uhrady"],
+  ["+", "Příjmy", "/prijmy"],
+  ["−", "Výdaje", "/vydaje"],
   ["▥", "Pokladna", "/pokladna"],
+  ["▦", "Daňová evidence", "/danova-evidence"],
+  ["↗", "Pohledávky", "/pohledavky"],
+  ["↘", "Závazky", "/zavazky"],
   ["♙", "Zákazníci", "/zakaznici"],
 ];
 
