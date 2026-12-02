@@ -29,6 +29,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (Number.isNaN(paidAt.getTime())) return NextResponse.json({ error: "Neplatné datum úhrady." }, { status: 400 });
   if (method === "BANK_TRANSFER" && !bankAccountId) return NextResponse.json({ error: "Pro bankovní úhradu vyberte bankovní účet." }, { status: 400 });
   if (method === "CASH" && !cashRegisterId) return NextResponse.json({ error: "Pro hotovostní úhradu vyberte pokladnu." }, { status: 400 });
+  if (bankAccountId && cashRegisterId) return NextResponse.json({ error: "Úhrada může patřit pouze k jednomu účtu nebo jedné pokladně." }, { status: 400 });
 
   try {
     const payment = await prisma.$transaction(async tx => {
@@ -68,3 +69,4 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: error instanceof Error ? error.message : "Nepodařilo se zadat úhradu." }, { status: 500 });
   }
 }
+

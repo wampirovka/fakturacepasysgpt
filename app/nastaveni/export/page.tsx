@@ -15,6 +15,12 @@ const OPTIONS = [
   { key: "advanceApplications", label: "Vypořádání záloh", description: "Vazby konečných faktur na zálohy." },
   { key: "numberingSeries", label: "Číselné řady", description: "Nastavení číslování dokladů." },
   { key: "auditLog", label: "Auditní log", description: "Historie změn firmy." },
+  { key: "bankAccounts", label: "Bankovní účty", description: "Účty a jejich počáteční zůstatky." },
+  { key: "cashRegisters", label: "Pokladny", description: "Pokladny a jejich počáteční zůstatky." },
+  { key: "categories", label: "Kategorie", description: "Kategorie příjmů a výdajů." },
+  { key: "receivedDocuments", label: "Přijaté doklady", description: "Dodavatelské faktury a závazky." },
+  { key: "receivedDocumentPayments", label: "Úhrady přijatých dokladů", description: "Úhrady dodavatelských dokladů." },
+  { key: "financialMovements", label: "Finanční pohyby", description: "Skutečné příjmy a výdaje včetně vazeb." },
 ] as const;
 
 type Key = (typeof OPTIONS)[number]["key"];
@@ -189,3 +195,4 @@ export default function ExportPage() {
     </AppShell>
   );
 }
+

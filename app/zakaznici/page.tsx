@@ -5,7 +5,8 @@ import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 
 type Customer={id:string;type:"BUSINESS"|"PERSON";name:string;ico:string|null;dic:string|null;street:string|null;city:string|null;zip:string|null;country:string;email:string|null;phone:string|null;note:string|null};
-const empty={type:"BUSINESS" as const,name:"",ico:"",dic:"",street:"",city:"",zip:"",country:"CZ",email:"",phone:"",note:""};
+type CustomerForm={type:"BUSINESS"|"PERSON";name:string;ico:string;dic:string;street:string;city:string;zip:string;country:string;email:string;phone:string;note:string};
+const empty:CustomerForm={type:"BUSINESS",name:"",ico:"",dic:"",street:"",city:"",zip:"",country:"CZ",email:"",phone:"",note:""};
 
 export default function ZakazniciPage(){
  const [items,setItems]=useState<Customer[]>([]),[form,setForm]=useState(empty),[edit,setEdit]=useState<string|null>(null),[q,setQ]=useState(""),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[aresLoading,setAresLoading]=useState(false),[msg,setMsg]=useState<string|null>(null),[typeFilter,setTypeFilter]=useState("ALL");
@@ -23,7 +24,7 @@ export default function ZakazniciPage(){
    setMsg("Údaje byly načteny z ARES. Před uložením je můžeš upravit.");
   }catch(e){setMsg(e instanceof Error?e.message:"Načtení z ARES se nepodařilo.")}finally{setAresLoading(false)}
  }
- function change(k:keyof typeof empty,v:string){setForm(f=>({...f,[k]:v}))}
+ function change(k:keyof CustomerForm,v:string){setForm(f=>({...f,[k]:v} as CustomerForm))}
  function start(c:Customer){setEdit(c.id);setForm({type:c.type,name:c.name,ico:c.ico??"",dic:c.dic??"",street:c.street??"",city:c.city??"",zip:c.zip??"",country:c.country??"CZ",email:c.email??"",phone:c.phone??"",note:c.note??""});setMsg(null);scrollTo({top:0,behavior:"smooth"})}
  async function save(e:React.FormEvent){e.preventDefault();setSaving(true);setMsg(null);try{const r=await fetch(edit?"/api/customers/"+edit:"/api/customers",{method:edit?"PATCH":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});
    const d=await r.json().catch(()=>({error:"Server vrátil neplatnou odpověď."}));
@@ -55,3 +56,4 @@ export default function ZakazniciPage(){
   </section>
  </div></AppShell>
 }
+

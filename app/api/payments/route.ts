@@ -41,6 +41,7 @@ export async function POST(request: Request) {
   const categoryId = typeof body.categoryId === "string" ? body.categoryId : null;
   if (method === "BANK_TRANSFER" && !bankAccountId) return NextResponse.json({ error: "Pro bankovní úhradu vyberte bankovní účet." }, { status: 400 });
   if (method === "CASH" && !cashRegisterId) return NextResponse.json({ error: "Pro hotovostní úhradu vyberte pokladnu." }, { status: 400 });
+  if (bankAccountId && cashRegisterId) return NextResponse.json({ error: "Úhrada může patřit pouze k jednomu účtu nebo jedné pokladně." }, { status: 400 });
 
   if (!invoiceId) return NextResponse.json({ error: "Faktura je povinná." }, { status: 400 });
   if (!Number.isFinite(amount) || amount <= 0) return NextResponse.json({ error: "Částka úhrady musí být větší než 0." }, { status: 400 });
@@ -122,4 +123,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Nepodařilo se zadat úhradu." }, { status: 500 });
   }
 }
+
 

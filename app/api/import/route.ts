@@ -187,7 +187,7 @@ export async function POST(request: Request) {
       for (const row of auditRows) await tx.auditLog.upsert({ where:{id:String(row.id)}, create:{
         id:String(row.id), companyId, userId:row.userId ? (sourceUserToTarget.get(String(row.userId)) ?? null):null, action:String(row.action ?? ""), entity:String(row.entity ?? ""),
         entityId:row.entityId ? String(row.entityId):null, details:row.details ? String(row.details):null, createdAt:asDate(row.createdAt) ?? new Date()
-      }, update:{ companyId, userId:row.userId ? (sourceUserToTarget.get(String(row.userId)) ?? null):null, action:String(row.action ?? ""), entity:String(row.entity ?? ""), entityId:row.entityId ? String(row.entityId):null, details:row.details ? String(row.details):null } }));
+      }, update:{ companyId, userId:row.userId ? (sourceUserToTarget.get(String(row.userId)) ?? null):null, action:String(row.action ?? ""), entity:String(row.entity ?? ""), entityId:row.entityId ? String(row.entityId):null, details:row.details ? String(row.details):null } });
 
       await tx.auditLog.create({ data:{companyId,userId:context.session.user.id,action:"IMPORT",entity:"DATA_IMPORT",details:JSON.stringify({version:manifest.version,sourceCompanyId:manifest.companyId,counts})} });
     });
@@ -197,3 +197,4 @@ export async function POST(request: Request) {
     return NextResponse.json({error:error instanceof Error ? error.message:"Import se nepodařilo zpracovat."},{status:400});
   }
 }
+

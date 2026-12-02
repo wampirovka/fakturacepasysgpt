@@ -13,6 +13,7 @@ type Advance = {
   dueDate: string | null;
   total: string | number;
   status: string;
+  settlementStatus: "UNSETTLED" | "PARTIALLY_SETTLED" | "SETTLED";
   customer: Customer | null;
   appliedToFinalInvoices: { amount: string | number; finalInvoice: { id: string; number: string | null } }[];
 };
@@ -141,3 +142,4 @@ function Field({ label, value, onChange, type = "text", required = false }: { la
   const id = label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   return <div className="auth-field"><label htmlFor={id}>{label}{required ? " *" : ""}</label><input id={id} type={type} value={value} required={required} min={type === "number" ? "0" : undefined} step={type === "number" ? "0.01" : undefined} onChange={e => onChange(e.target.value)} /></div>;
 }
+

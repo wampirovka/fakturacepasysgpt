@@ -13,6 +13,7 @@ const primaryNavigation = [
   ["↔", "Úhrady", "/uhrady"],
   ["+", "Příjmy", "/prijmy"],
   ["−", "Výdaje", "/vydaje"],
+  ["▤", "Banka", "/banka"],
   ["▥", "Pokladna", "/pokladna"],
   ["▦", "Daňová evidence", "/danova-evidence"],
   ["↗", "Pohledávky", "/pohledavky"],
@@ -110,3 +111,4 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 function membershipNamePlaceholder() {
   return "Moje firma";
 }
+

@@ -17,15 +17,26 @@ export async function GET(request: Request) {
   const year = Number(searchParams.get("year") ?? new Date().getFullYear());
   if (!Number.isInteger(year) || year < 2000 || year > 2200) return NextResponse.json({ error: "Neplatný rok." }, { status: 400 });
   const from = new Date(year, 0, 1); const to = new Date(year + 1, 0, 1);
-  const [invoices, payments, cashDocuments, advanceApplications] = await Promise.all([
+  const [invoices, payments, cashDocuments, advanceApplications, movements] = await Promise.all([
     prisma.invoice.findMany({ where: { companyId: membership.companyId, issueDate: { gte: from, lt: to }, type: { not: "ADVANCE" } }, select: { total: true, paidAmount: true, status: true, issueDate: true } }),
     prisma.payment.findMany({ where: { companyId: membership.companyId, paidAt: { gte: from, lt: to } }, select: { amount: true, paidAt: true } }),
     prisma.cashDocument.findMany({ where: { companyId: membership.companyId, date: { gte: from, lt: to } }, select: { amount: true } }),
     prisma.invoiceAdvanceApplication.findMany({ where: { finalInvoice: { companyId: membership.companyId }, createdAt: { gte: from, lt: to } }, select: { amount: true } }),
+    prisma.financialMovement.findMany({ where: { companyId: membership.companyId, date: { gte: from, lt: to } }, include: { category: { select: { id: true, name: true } } } }),
   ]);
   const month = Array.from({ length: 12 }, (_, i) => ({ month: i + 1, invoiced: 0, paid: 0 }));
   for (const invoice of invoices) month[new Date(invoice.issueDate).getMonth()].invoiced += Number(invoice.total);
   for (const payment of payments) month[new Date(payment.paidAt).getMonth()].paid += Number(payment.amount);
+  const financialMonth = Array.from({ length: 12 }, (_, i) => ({ month: i + 1, income: 0, expense: 0 }));
+  const categoryMap = new Map<string, { name: string; income: number; expense: number }>();
+  for (const movement of movements) {
+    const amount = Number(movement.amount);
+    financialMonth[new Date(movement.date).getMonth()][movement.type === "INCOME" ? "income" : "expense"] += amount;
+    const key = movement.category?.id ?? "uncategorized";
+    const category = categoryMap.get(key) ?? { name: movement.category?.name ?? "Bez kategorie", income: 0, expense: 0 };
+    category[movement.type === "INCOME" ? "income" : "expense"] += amount;
+    categoryMap.set(key, category);
+  }
   const outstanding = invoices.reduce((s, x) => s + Math.max(0, Number(x.total) - Number(x.paidAmount)), 0);
   const overdue = invoices.filter(x => effectiveInvoiceStatus(x) === "OVERDUE").reduce((s, x) => s + Math.max(0, Number(x.total) - Number(x.paidAmount)), 0);
   return NextResponse.json({
@@ -38,5 +49,10 @@ export async function GET(request: Request) {
     settledAdvances: advanceApplications.reduce((s, x) => s + Number(x.amount), 0),
     invoiceCount: invoices.length,
     month,
+    actualIncome: movements.filter(m => m.type === "INCOME").reduce((sum, m) => sum + Number(m.amount), 0),
+    actualExpense: movements.filter(m => m.type === "EXPENSE").reduce((sum, m) => sum + Number(m.amount), 0),
+    financialMonth,
+    categories: [...categoryMap.values()].sort((a, b) => (b.income + b.expense) - (a.income + a.expense)),
   });
 }
+

@@ -90,7 +90,7 @@ export default function DokladDetailPage({ params }: { params: Promise<{ id: str
   const isCorrective = invoice?.type === "CORRECTIVE";
   const isFinal = invoice?.advanceApplications?.length > 0;
   const locked = Boolean(invoice && (invoice.payments.length > 0 || isFinal || isCorrective));
-  const lockReason = invoice?.payments.length
+  const lockReason = invoice?.payments?.length
     ? "Doklad už má zaevidovanou úhradu, proto ho nelze upravovat."
     : isFinal
       ? "Doklad už obsahuje vypořádanou zálohu, proto ho nelze upravovat."
@@ -317,7 +317,7 @@ export default function DokladDetailPage({ params }: { params: Promise<{ id: str
           <div><span>Základ</span><strong>{detailNet.toLocaleString("cs-CZ",{minimumFractionDigits:2})} Kč</strong></div>
           {vatPayer&&<div><span>DPH</span><strong>{detailVat.toLocaleString("cs-CZ",{minimumFractionDigits:2})} Kč</strong></div>}
           <div><span>Celkem za plnění</span><strong>{total.toLocaleString("cs-CZ",{minimumFractionDigits:2})} Kč</strong></div>
-          {applied>0&&<div className="print-settlement"><span>Vypořádání záloh</span><strong>− {applied.toLocaleString("cs-CZ",{minimumFractionDigits:2})} Kč</strong></div>}{invoice.advanceApplications.length>0&&<div className="print-advances"><span className="print-label">UHRAZENÉ ZÁLOHY ZAHRNUTÉ DO VYÚČTOVÁNÍ</span><div className="print-advances-list">{invoice.advanceApplications.map(a=><div className="print-advance-row" key={a.id}><span><strong>{a.advanceInvoice.number ?? a.advanceInvoice.id}</strong></span><span>datum úhrady: {a.advanceInvoice.payments?.length ? a.advanceInvoice.payments.map(p=>new Date(p.paidAt).toLocaleDateString("cs-CZ")).join(", ") : "Neuvedeno"}</span><strong>− {Number(a.amount).toLocaleString("cs-CZ",{minimumFractionDigits:2})} Kč</strong></div>)}</div></div>}
+          {applied>0&&<div className="print-settlement"><span>Vypořádání záloh</span><strong>− {applied.toLocaleString("cs-CZ",{minimumFractionDigits:2})} Kč</strong></div>}{invoice.advanceApplications?.length>0&&<div className="print-advances"><span className="print-label">UHRAZENÉ ZÁLOHY ZAHRNUTÉ DO VYÚČTOVÁNÍ</span><div className="print-advances-list">{invoice.advanceApplications.map(a=><div className="print-advance-row" key={a.id}><span><strong>{a.advanceInvoice.number ?? a.advanceInvoice.id}</strong></span><span>datum úhrady: {a.advanceInvoice.payments?.length ? a.advanceInvoice.payments.map(p=>new Date(p.paidAt).toLocaleDateString("cs-CZ")).join(", ") : "Neuvedeno"}</span><strong>− {Number(a.amount).toLocaleString("cs-CZ",{minimumFractionDigits:2})} Kč</strong></div>)}</div></div>}
           <div className="print-total-grand"><span>K ÚHRADĚ</span><strong>{remaining.toLocaleString("cs-CZ",{minimumFractionDigits:2})} Kč</strong></div>
         </div>
       </div>
@@ -336,10 +336,11 @@ export default function DokladDetailPage({ params }: { params: Promise<{ id: str
         <div className="customer-actions"><button className="button button-primary" onClick={applyAdvance} disabled={applyingAdvance || !selectedAdvanceId}>{applyingAdvance ? "Uplatňuji…" : "Uplatnit zálohu"}</button></div>
       </div>
     </section>}
-    {invoice.advanceApplications.length>0&&<section className="panel detail-card"><div className="panel-header"><div><h2>Vypořádání záloh</h2><span>Uhrazené zálohy započtené do tohoto vyúčtování.</span></div></div><div className="table-wrap"><table className="data-table"><thead><tr><th>Záloha</th><th>Datum úhrady</th><th className="amount">Uplatněno</th></tr></thead><tbody>{invoice.advanceApplications.map(a=><tr key={a.id}><td><Link href={`/doklad/${a.advanceInvoice.id}`}>{a.advanceInvoice.number??a.advanceInvoice.id}</Link></td><td>{a.advanceInvoice.payments.length ? a.advanceInvoice.payments.map(p=>new Date(p.paidAt).toLocaleDateString("cs-CZ")).join(", ") : "Neuvedeno"}</td><td className="amount">− {Number(a.amount).toLocaleString("cs-CZ",{minimumFractionDigits:2})} Kč</td></tr>)}</tbody></table></div></section>}
+    {invoice.advanceApplications?.length>0&&<section className="panel detail-card"><div className="panel-header"><div><h2>Vypořádání záloh</h2><span>Uhrazené zálohy započtené do tohoto vyúčtování.</span></div></div><div className="table-wrap"><table className="data-table"><thead><tr><th>Záloha</th><th>Datum úhrady</th><th className="amount">Uplatněno</th></tr></thead><tbody>{invoice.advanceApplications.map(a=><tr key={a.id}><td><Link href={`/doklad/${a.advanceInvoice.id}`}>{a.advanceInvoice.number??a.advanceInvoice.id}</Link></td><td>{a.advanceInvoice.payments.length ? a.advanceInvoice.payments.map(p=>new Date(p.paidAt).toLocaleDateString("cs-CZ")).join(", ") : "Neuvedeno"}</td><td className="amount">− {Number(a.amount).toLocaleString("cs-CZ",{minimumFractionDigits:2})} Kč</td></tr>)}</tbody></table></div></section>}
   </div></AppShell>;
 }
 
 function Field({label,value,onChange,type="text"}:{label:string;value:string;onChange:(v:string)=>void;type?:string}) {
   return <div className="auth-field"><label>{label}</label><input type={type} value={value} min={type==="number"?"0":undefined} step={type==="number"?"0.01":undefined} onChange={e=>onChange(e.target.value)}/></div>;
 }
+

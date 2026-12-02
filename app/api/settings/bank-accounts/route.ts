@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
-async function membership() {
+async function getMembership() {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return { session: null, membership: null };
   const membership = await prisma.companyMember.findFirst({ where: { userId: session.user.id } });
@@ -13,7 +13,7 @@ const text = (v: unknown) => typeof v === "string" && v.trim() ? v.trim() : null
 const money = (v: unknown) => Number.isFinite(Number(v)) ? Number(v) : 0;
 
 export async function GET() {
-  const { session, membership } = await membership();
+  const { session, membership } = await getMembership();
   if (!session) return NextResponse.json({ error: "Nepřihlášený uživatel." }, { status: 401 });
   if (!membership) return NextResponse.json({ error: "Uživatel nemá přiřazenou firmu." }, { status: 404 });
   const bankAccounts = await prisma.bankAccount.findMany({ where: { companyId: membership.companyId }, orderBy: [{ isActive: "desc" }, { name: "asc" }] });
@@ -21,7 +21,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const { session, membership } = await membership();
+  const { session, membership } = await getMembership();
   if (!session) return NextResponse.json({ error: "Nepřihlášený uživatel." }, { status: 401 });
   if (!membership) return NextResponse.json({ error: "Uživatel nemá přiřazenou firmu." }, { status: 404 });
   if (!["OWNER", "ADMIN", "ACCOUNTANT"].includes(membership.role)) return NextResponse.json({ error: "Nemáte oprávnění upravovat bankovní účty." }, { status: 403 });
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const { session, membership } = await membership();
+  const { session, membership } = await getMembership();
   if (!session) return NextResponse.json({ error: "Nepřihlášený uživatel." }, { status: 401 });
   if (!membership || !["OWNER", "ADMIN", "ACCOUNTANT"].includes(membership.role)) return NextResponse.json({ error: "Nemáte oprávnění upravovat bankovní účty." }, { status: 403 });
   const body = await request.json();
@@ -47,3 +47,4 @@ export async function PATCH(request: Request) {
   await prisma.auditLog.create({ data: { companyId: membership.companyId, userId: session.user.id, action: "UPDATE", entity: "BANK_ACCOUNT", entityId: bankAccount.id } });
   return NextResponse.json({ bankAccount });
 }
+

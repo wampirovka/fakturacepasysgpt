@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { writeAudit } from "@/lib/audit";
 
 async function membership() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -32,8 +33,12 @@ export async function POST(request: Request) {
     if (!String(body.supplierName ?? "").trim() || !String(body.documentNumber ?? "").trim() || !Number.isFinite(amount) || amount <= 0 || Number.isNaN(issueDate.getTime())) {
       return NextResponse.json({ error: "Dodavatel, číslo dokladu, datum a částka jsou povinné." }, { status: 400 });
     }
-    const document = await prisma.receivedDocument.create({
-      data: {
+    const categoryId = typeof body.categoryId === "string" && body.categoryId ? body.categoryId : null;
+    if (categoryId && !await prisma.category.findFirst({ where: { id: categoryId, companyId: member.companyId, isActive: true, type: { in: ["EXPENSE", "BOTH"] } } })) {
+      return NextResponse.json({ error: "Vybraná kategorie výdaje není platná." }, { status: 400 });
+    }
+    const document = await prisma.$transaction(async tx => {
+      const created = await tx.receivedDocument.create({ data: {
         companyId: member.companyId,
         supplierName: String(body.supplierName).trim(),
         supplierIco: typeof body.supplierIco === "string" ? body.supplierIco.trim() || null : null,
@@ -43,13 +48,16 @@ export async function POST(request: Request) {
         dueDate,
         amount,
         paymentMethod: ["BANK_TRANSFER","CASH","CARD","OTHER"].includes(String(body.paymentMethod)) ? String(body.paymentMethod) as any : "BANK_TRANSFER",
-        categoryId: typeof body.categoryId === "string" ? body.categoryId : null,
+        categoryId,
         note: typeof body.note === "string" ? body.note.trim() || null : null,
         attachmentUrl: typeof body.attachmentUrl === "string" ? body.attachmentUrl.trim() || null : null,
-      },
+      } });
+      await writeAudit(tx, { companyId: member.companyId, userId: member.userId, action: "CREATE", entity: "RECEIVED_DOCUMENT", entityId: created.id, details: created.documentNumber });
+      return created;
     });
     return NextResponse.json({ document }, { status: 201 });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Přijatý doklad se nepodařilo uložit." }, { status: 400 });
   }
 }
+
